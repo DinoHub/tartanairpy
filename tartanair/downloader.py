@@ -145,7 +145,7 @@ class HuggingfaceDownloader(object):
         self.chunk_size = 100  # Number of files to download per chunk from Hugging Face
 
         if bucket_name == 'tartanair2':
-            pass
+            self.repo_id = "theairlabcmu/tartanair2"
         elif bucket_name == 'tartanground':
             self.repo_id = "theairlabcmu/TartanGround"
         else:
@@ -178,11 +178,19 @@ class HuggingfaceDownloader(object):
             return False, success_source_files, success_target_files
 
 class TartanAirDownloader(TartanAirModule):
-    def __init__(self, tartanair_data_root):
+    def __init__(self, tartanair_data_root, data_source='huggingface'):
         super().__init__(tartanair_data_root)
 
+        # Initialize the appropriate downloader based on data_source
         # self.downloader = CloudFlareDownloader()
-        self.downloader = AirLabDownloader(bucket_name = 'tartanair2')
+        if data_source == 'huggingface':
+            self.downloader = HuggingfaceDownloader(bucket_name = 'tartanair2')
+        elif data_source == 'airlab':
+            self.downloader = AirLabDownloader(bucket_name = 'tartanair2')
+        else:
+            raise ValueError(f"Invalid data_source: {data_source}. Valid options are: 'huggingface', 'airlab'")
+        
+        self.data_source = data_source
 
     def generate_filelist(self, envs, difficulties, modalities, camera_names): 
         '''
@@ -329,7 +337,15 @@ class TartanAirDownloader(TartanAirModule):
 
         return suc, all_success_filelist
 
-    def download_multi_thread(self, env = [], difficulty = [], modality = [], camera_name = [], config = None, unzip = False, delete_zip = False, max_failure_trial = 3, num_workers = 8, **kwargs):
+    def download_multi_thread(self, env = [], difficulty = [], modality = [], camera_name = [], config = None, unzip = False, delete_zip = False, max_failure_trial = 3, num_workers = 8, data_source = 'huggingface', **kwargs):
+
+        # Initialize the appropriate downloader based on data_source
+        if data_source == 'huggingface':
+            self.downloader = HuggingfaceDownloader(bucket_name = 'tartanair2')
+        elif data_source == 'airlab':
+            self.downloader = AirLabDownloader(bucket_name = 'tartanair2')
+        else:
+            raise ValueError(f"Invalid data_source: {data_source}. Valid options are: 'huggingface', 'airlab'")
 
         env, difficulty, modality, camera_name, unzip, delete_zip = self.refine_parameters(env, difficulty, modality, camera_name, unzip, delete_zip, config)
 
